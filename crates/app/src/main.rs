@@ -4,7 +4,7 @@ use std::sync::Arc;
 use mote_engine::{RenderOptions, parse_url, render};
 use winit::application::ApplicationHandler;
 use winit::dpi::LogicalSize;
-use winit::event::{ElementState, WindowEvent};
+use winit::event::{ElementState, MouseScrollDelta, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, EventLoop};
 use winit::keyboard::{Key, NamedKey};
 use winit::window::{Window, WindowId};
@@ -13,7 +13,9 @@ struct App {
     window: Option<Arc<Window>>,
     surface: Option<softbuffer::Surface<Arc<Window>, Arc<Window>>>,
     pixels: Vec<u32>,
-    size: (u32, u32),
+    viewport: (u32, u32),
+    content_size: (u32, u32),
+    scroll_y: f64,
     history: Vec<String>,
     index: usize,
 }
@@ -24,7 +26,9 @@ impl App {
             window: None,
             surface: None,
             pixels: Vec::new(),
-            size: (1200, 800),
+            viewport: (1200, 800),
+            content_size: (1200, 800),
+            scroll_y: 0.0,
             history: vec![url],
             index: 0,
         }
@@ -63,11 +67,31 @@ impl App {
         self.draw();
     }
 
+    fn max_scroll(&self) -> f64 {
+        let max = self.content_size.1.saturating_sub(self.viewport.1);
+        max as f64
+    }
+
+    fn clamp_scroll(&mut self) {
+        let max = self.max_scroll();
+        if self.scroll_y < 0.0 {
+            self.scroll_y = 0.0;
+        } else if self.scroll_y > max {
+            self.scroll_y = max;
+        }
+    }
+
+    fn scroll_by(&mut self, delta: f64) {
+        self.scroll_y += delta;
+        self.clamp_scroll();
+        self.draw();
+    }
+
     fn render_page(&mut self) {
         let Ok(url) = parse_url(self.current_url()) else {
             return;
         };
-        let (w, h) = self.size;
+        let (w, h) = self.viewport;
         let opts = RenderOptions {
             width: w,
             height: h,
@@ -82,15 +106,16 @@ impl App {
         let Ok(frame) = rt.block_on(render(&url, &opts)) else {
             return;
         };
-        self.size = (frame.width, frame.height);
+        self.content_size = (frame.width, frame.height);
         self.pixels = frame
             .buffer
             .chunks_exact(4)
             .map(|px| ((px[0] as u32) << 16) | ((px[1] as u32) << 8) | (px[2] as u32))
             .collect();
+        self.scroll_y = 0.0;
+        self.clamp_scroll();
         if let Some(window) = &self.window {
             window.set_title(&format!("mote - {}", self.current_url()));
-            let _ = window.request_inner_size(LogicalSize::new(self.size.0, self.size.1));
         }
     }
 
@@ -98,20 +123,43 @@ impl App {
         let (Some(_window), Some(surface)) = (&self.window, &mut self.surface) else {
             return;
         };
-        let (w, h) = self.size;
-        let (Some(w), Some(h)) = (NonZeroU32::new(w), NonZeroU32::new(h)) else {
+        let (vw, vh) = self.viewport;
+        let (Some(vw_nz), Some(vh_nz)) = (NonZeroU32::new(vw), NonZeroU32::new(vh)) else {
             return;
         };
-        if surface.resize(w, h).is_err() {
+        if surface.resize(vw_nz, vh_nz).is_err() {
             return;
         }
         let Ok(mut buf) = surface.buffer_mut() else {
             return;
         };
-        let n = buf.len().min(self.pixels.len());
-        buf[..n].copy_from_slice(&self.pixels[..n]);
-        for px in buf[n..].iter_mut() {
-            *px = 0x00FF_FFFF;
+        let cw = self.content_size.0 as usize;
+        let ch = self.content_size.1 as usize;
+        let vw_us = vw as usize;
+        let vh_us = vh as usize;
+        let scroll = (self.scroll_y as usize).min(ch.saturating_sub(1));
+        for row in 0..vh_us {
+            let dst_start = row * vw_us;
+            let dst_end = dst_start + vw_us;
+            if dst_end > buf.len() {
+                break;
+            }
+            let src_y = scroll + row;
+            if src_y < ch && cw > 0 {
+                let src_start = src_y * cw;
+                let copy_w = vw_us.min(cw);
+                let src_end = src_start + copy_w;
+                if src_end <= self.pixels.len() {
+                    buf[dst_start..dst_start + copy_w].copy_from_slice(&self.pixels[src_start..src_end]);
+                    for px in buf[dst_start + copy_w..dst_end].iter_mut() {
+                        *px = 0x00FF_FFFF;
+                    }
+                    continue;
+                }
+            }
+            for px in buf[dst_start..dst_end].iter_mut() {
+                *px = 0x00FF_FFFF;
+            }
         }
         let _ = buf.present();
     }
@@ -124,7 +172,7 @@ impl ApplicationHandler for App {
         }
         let attrs = Window::default_attributes()
             .with_title("mote")
-            .with_inner_size(LogicalSize::new(self.size.0, self.size.1));
+            .with_inner_size(LogicalSize::new(self.viewport.0, self.viewport.1));
         let window = Arc::new(event_loop.create_window(attrs).expect("window"));
         let context = softbuffer::Context::new(window.clone()).expect("context");
         let surface = softbuffer::Surface::new(&context, window.clone()).expect("surface");
@@ -139,17 +187,21 @@ impl ApplicationHandler for App {
             WindowEvent::CloseRequested => event_loop.exit(),
             WindowEvent::RedrawRequested => self.draw(),
             WindowEvent::Resized(size) => {
-                if size.width > 0 && size.height > 0 && self.surface.is_some() {
-                    let (Some(w), Some(h)) =
-                        (NonZeroU32::new(size.width), NonZeroU32::new(size.height))
-                    else {
-                        return;
-                    };
-                    if let Some(surface) = &mut self.surface {
-                        let _ = surface.resize(w, h);
+                if size.width > 0 && size.height > 0 {
+                    let new = (size.width, size.height);
+                    if new != self.viewport {
+                        self.viewport = new;
+                        self.render_page();
+                        self.draw();
                     }
-                    self.draw();
                 }
+            }
+            WindowEvent::MouseWheel { delta, .. } => {
+                let dy = match delta {
+                    MouseScrollDelta::LineDelta(_, y) => -(y as f64) * 40.0,
+                    MouseScrollDelta::PixelDelta(pos) => -pos.y,
+                };
+                self.scroll_by(dy);
             }
             WindowEvent::KeyboardInput { event, .. } if event.state == ElementState::Pressed => {
                 match event.logical_key {
@@ -157,6 +209,16 @@ impl ApplicationHandler for App {
                     Key::Named(NamedKey::BrowserForward) => self.forward(),
                     Key::Named(NamedKey::BrowserRefresh) | Key::Named(NamedKey::F5) => {
                         self.reload()
+                    }
+                    Key::Named(NamedKey::ArrowUp) => self.scroll_by(-40.0),
+                    Key::Named(NamedKey::ArrowDown) => self.scroll_by(40.0),
+                    Key::Named(NamedKey::PageUp) => {
+                        let step = self.viewport.1 as f64;
+                        self.scroll_by(-step);
+                    }
+                    Key::Named(NamedKey::PageDown) => {
+                        let step = self.viewport.1 as f64;
+                        self.scroll_by(step);
                     }
                     Key::Named(NamedKey::Home) => self.navigate("https://example.com".to_string()),
                     Key::Named(NamedKey::Escape) => event_loop.exit(),
