@@ -150,7 +150,8 @@ impl App {
                 let copy_w = vw_us.min(cw);
                 let src_end = src_start + copy_w;
                 if src_end <= self.pixels.len() {
-                    buf[dst_start..dst_start + copy_w].copy_from_slice(&self.pixels[src_start..src_end]);
+                    buf[dst_start..dst_start + copy_w]
+                        .copy_from_slice(&self.pixels[src_start..src_end]);
                     for px in buf[dst_start + copy_w..dst_end].iter_mut() {
                         *px = 0x00FF_FFFF;
                     }
