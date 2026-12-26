@@ -259,7 +259,7 @@ mod tests {
 
     #[test]
     fn png_encoder_writes_signature_and_size() {
-        let bytes = encode_png(&vec![255u8; 16], 2, 2).unwrap();
+        let bytes = encode_png(&[255u8; 16], 2, 2).unwrap();
         assert_eq!(&bytes[..8], b"\x89PNG\r\n\x1a\n");
         assert_eq!(&bytes[16..24], &[0, 0, 0, 2, 0, 0, 0, 2]);
         let _ = RenderOptions::default();
