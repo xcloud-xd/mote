@@ -230,34 +230,36 @@ pub fn encode_png(buffer: &[u8], width: u32, height: u32) -> Result<Vec<u8>, Err
     Ok(out)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn bare_host_gets_https() {
-        let url = parse_url("example.com/docs").unwrap();
-        assert_eq!(url.as_str(), "https://example.com/docs");
-    }
-
-    #[test]
-    fn explicit_and_file_urls_kept() {
-        assert_eq!(parse_url("http://example.com/").unwrap().scheme(), "http");
-        assert_eq!(parse_url("file:///C:/tmp/a.html").unwrap().scheme(), "file");
-    }
-
-    #[test]
-    fn png_encoder_writes_signature_and_size() {
-        let rgba = vec![255u8; 2 * 2 * 4];
-        let png = encode_png(&rgba, 2, 2).unwrap();
-        assert_eq!(&png[..8], b"\x89PNG\r\n\x1a\n");
-        assert_eq!(&png[16..24], &[0, 0, 0, 2, 0, 0, 0, 2]);
-    }
-}
-
 pub fn write_file(path: &std::path::Path, bytes: &[u8]) -> Result<(), Error> {
     let mut file =
         std::fs::File::create(path).map_err(|e| Error::Png(format!("{}: {e}", path.display())))?;
     file.write_all(bytes)
         .map_err(|e| Error::Png(format!("{}: {e}", path.display())))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{RenderOptions, encode_png, parse_url};
+
+    #[test]
+    fn bare_host_gets_https() {
+        let url = parse_url("example.com").unwrap();
+        assert_eq!(url.as_str(), "https://example.com/");
+    }
+
+    #[test]
+    fn explicit_and_file_urls_kept() {
+        let http = parse_url("http://example.com").unwrap();
+        assert_eq!(http.as_str(), "http://example.com/");
+        let file = parse_url("file:///C:/tmp/page.html").unwrap();
+        assert_eq!(file.scheme(), "file");
+    }
+
+    #[test]
+    fn png_encoder_writes_signature_and_size() {
+        let bytes = encode_png(&vec![255u8; 16], 2, 2).unwrap();
+        assert_eq!(&bytes[..8], b"\x89PNG\r\n\x1a\n");
+        assert_eq!(&bytes[16..24], &[0, 0, 0, 2, 0, 0, 0, 2]);
+        let _ = RenderOptions::default();
+    }
 }
