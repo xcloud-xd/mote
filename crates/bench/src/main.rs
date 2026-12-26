@@ -55,7 +55,7 @@ fn memory() -> Mem {
 
 fn usage() -> ! {
     eprintln!(
-        "usage:\n  mote-bench render <url> [-o out.png] [--width N] [--height N] [--scale S] [--max-height N]\n  mote-bench fetch <url>"
+        "usage:\n  mote-bench render <url> [-o out.png] [--width N] [--height N] [--scale S] [--max-height N] [--scroll-y N]\n  mote-bench fetch <url>"
     );
     std::process::exit(2);
 }
@@ -107,6 +107,7 @@ async fn main() {
             "--height" => opts.height = next(&mut i).parse().unwrap_or_else(|_| usage()),
             "--scale" => opts.scale = next(&mut i).parse().unwrap_or_else(|_| usage()),
             "--max-height" => opts.max_height = next(&mut i).parse().unwrap_or_else(|_| usage()),
+            "--scroll-y" => opts.scroll_y = next(&mut i).parse().unwrap_or_else(|_| usage()),
             _ if url_arg.is_none() && !flag.starts_with('-') => url_arg = Some(args[i].clone()),
             _ => usage(),
         }
@@ -146,7 +147,7 @@ async fn main() {
     let t = frame.timings;
     let output = out.as_ref().map(|p| p.display().to_string());
     println!(
-        "{{\"url\":\"{}\",\"output\":{},\"width\":{},\"height\":{},\"content_height\":{:.1},\"asset_rounds\":{},\"png_bytes\":{},\"timings_ms\":{{\"fetch\":{:.1},\"parse\":{:.1},\"assets\":{:.1},\"layout\":{:.1},\"paint\":{:.1},\"encode\":{:.1},\"total\":{:.1}}},\"memory_bytes\":{{\"working_set\":{},\"peak_working_set\":{},\"private\":{},\"peak_private\":{}}}}}",
+        "{{\"url\":\"{}\",\"output\":{},\"width\":{},\"height\":{},\"content_height\":{:.1},\"scroll_y\":{:.1},\"asset_rounds\":{},\"png_bytes\":{},\"timings_ms\":{{\"fetch\":{:.1},\"parse\":{:.1},\"assets\":{:.1},\"layout\":{:.1},\"paint\":{:.1},\"encode\":{:.1},\"total\":{:.1}}},\"memory_bytes\":{{\"working_set\":{},\"peak_working_set\":{},\"private\":{},\"peak_private\":{}}}}}",
         json_escape(url.as_str()),
         output
             .map(|s| format!("\"{}\"", json_escape(&s)))
@@ -154,6 +155,7 @@ async fn main() {
         frame.width,
         frame.height,
         t.content_height,
+        opts.scroll_y,
         t.asset_rounds,
         png_bytes,
         t.fetch_ms,
