@@ -4,8 +4,9 @@ use std::sync::Arc;
 use mote_engine::{RenderOptions, parse_url, render};
 use winit::application::ApplicationHandler;
 use winit::dpi::LogicalSize;
-use winit::event::WindowEvent;
+use winit::event::{ElementState, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, EventLoop};
+use winit::keyboard::{Key, NamedKey};
 use winit::window::{Window, WindowId};
 
 struct App {
@@ -13,7 +14,8 @@ struct App {
     surface: Option<softbuffer::Surface<Arc<Window>, Arc<Window>>>,
     pixels: Vec<u32>,
     size: (u32, u32),
-    url: String,
+    history: Vec<String>,
+    index: usize,
 }
 
 impl App {
@@ -23,12 +25,46 @@ impl App {
             surface: None,
             pixels: Vec::new(),
             size: (1200, 800),
-            url,
+            history: vec![url],
+            index: 0,
         }
     }
 
+    fn current_url(&self) -> &str {
+        &self.history[self.index]
+    }
+
+    fn navigate(&mut self, url: String) {
+        self.history.truncate(self.index + 1);
+        self.history.push(url);
+        self.index = self.history.len() - 1;
+        self.render_page();
+        self.draw();
+    }
+
+    fn back(&mut self) {
+        if self.index > 0 {
+            self.index -= 1;
+            self.render_page();
+            self.draw();
+        }
+    }
+
+    fn forward(&mut self) {
+        if self.index + 1 < self.history.len() {
+            self.index += 1;
+            self.render_page();
+            self.draw();
+        }
+    }
+
+    fn reload(&mut self) {
+        self.render_page();
+        self.draw();
+    }
+
     fn render_page(&mut self) {
-        let Ok(url) = parse_url(&self.url) else {
+        let Ok(url) = parse_url(self.current_url()) else {
             return;
         };
         let (w, h) = self.size;
@@ -53,7 +89,8 @@ impl App {
             .map(|px| ((px[0] as u32) << 16) | ((px[1] as u32) << 8) | (px[2] as u32))
             .collect();
         if let Some(window) = &self.window {
-            window.set_title(&format!("mote - {}", self.url));
+            window.set_title(&format!("mote - {}", self.current_url()));
+            let _ = window.request_inner_size(LogicalSize::new(self.size.0, self.size.1));
         }
     }
 
@@ -112,6 +149,18 @@ impl ApplicationHandler for App {
                         let _ = surface.resize(w, h);
                     }
                     self.draw();
+                }
+            }
+            WindowEvent::KeyboardInput { event, .. } if event.state == ElementState::Pressed => {
+                match event.logical_key {
+                    Key::Named(NamedKey::BrowserBack) => self.back(),
+                    Key::Named(NamedKey::BrowserForward) => self.forward(),
+                    Key::Named(NamedKey::BrowserRefresh) | Key::Named(NamedKey::F5) => {
+                        self.reload()
+                    }
+                    Key::Named(NamedKey::Home) => self.navigate("https://example.com".to_string()),
+                    Key::Named(NamedKey::Escape) => event_loop.exit(),
+                    _ => {}
                 }
             }
             _ => {}
