@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/engine", "crates/bench"]
+members = ["crates/engine", "crates/bench", "crates/app"]
 
 [workspace.package]
 version = "0.0.1"
@@ -21,6 +21,7 @@ png = "0.18"
 reqwest = { version = "0.13", default-features = false, features = ["rustls", "charset"] }
 tokio = { version = "1.42", features = ["macros", "rt-multi-thread", "time"] }
 url = "2.5"
+winit = "0.30"
 
 [profile.release]
 lto = "thin"

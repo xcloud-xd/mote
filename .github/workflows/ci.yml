@@ -1,4 +1,4 @@
-﻿name: ci
+name: ci
 
 on:
   push:
@@ -15,15 +15,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+      - name: Linux system deps
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxi-dev libxrandr-dev libxinerama-dev pkg-config
       - run: cargo fmt --all -- --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
-      - run: cargo build --release -p mote-bench
-      - name: Upload bench binary
+      - run: cargo build --release -p mote-bench -p mote-app
+      - name: Upload binaries
         uses: actions/upload-artifact@v4
         with:
-          name: mote-bench-${{ matrix.os }}
+          name: mote-${{ matrix.os }}
           path: |
             target/release/mote-bench
             target/release/mote-bench.exe
+            target/release/mote-app
+            target/release/mote-app.exe
           if-no-files-found: error
