@@ -44,6 +44,7 @@ pub struct RenderOptions {
     pub height: u32,
     pub scale: f32,
     pub max_height: u32,
+    pub scroll_y: f64,
 }
 
 impl Default for RenderOptions {
@@ -53,6 +54,7 @@ impl Default for RenderOptions {
             height: 800,
             scale: 1.0,
             max_height: 4000,
+            scroll_y: 0.0,
         }
     }
 }
@@ -198,7 +200,7 @@ pub async fn render(url: &Url, opts: &RenderOptions) -> Result<Frame, Error> {
                 render_width,
                 render_height,
                 0,
-                0,
+                opts.scroll_y as i32,
             );
         },
         render_width,
@@ -261,5 +263,11 @@ mod tests {
         assert_eq!(&bytes[..8], b"\x89PNG\r\n\x1a\n");
         assert_eq!(&bytes[16..24], &[0, 0, 0, 2, 0, 0, 0, 2]);
         let _ = RenderOptions::default();
+    }
+
+    #[test]
+    fn default_scroll_y_is_zero() {
+        let opts = RenderOptions::default();
+        assert_eq!(opts.scroll_y, 0.0);
     }
 }
