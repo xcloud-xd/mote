@@ -1,13 +1,27 @@
-# mote
+﻿# mote
 
-Small Rust browser project. Still in early development.
+Small Rust browser project. Still in early development (building phase).
 
 ## Current status
 
-- Renders HTML/CSS to PNG using Blitz (no JavaScript engine).
-- Headless benchmark probe: `mote-bench`.
-- Desktop app window: `mote-app` (M1 start, renders a URL).
-- Windows, Linux, macOS CI builds enabled.
+- Renders HTML/CSS using Blitz (no JavaScript engine, Blitz-backed).
+- Headless benchmark probe: `mote-bench` (renders to PNG).
+- Desktop app: `mote-app` (window + render + basic navigation + scroll).
+
+### Keys (`mote-app`)
+
+- `BrowserBack` / `BrowserForward`: back / forward
+- `F5` / Refresh: reload
+- `Home`: home
+- `Esc`: quit
+- `Wheel` / `ArrowUp` / `ArrowDown` / `PageUp` / `PageDown`: scroll
+
+## Roadmap
+
+- [x] M0: probe done
+- [x] M1: window + render + basic nav done
+- [x] M1: scroll viewport
+- [ ] Next: URL bar, links, tabs
 
 ## Build
 
