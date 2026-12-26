@@ -200,7 +200,7 @@ pub async fn render(url: &Url, opts: &RenderOptions) -> Result<Frame, Error> {
                 render_width,
                 render_height,
                 0,
-                opts.scroll_y as i32,
+                opts.scroll_y.max(0.0) as u32,
             );
         },
         render_width,
