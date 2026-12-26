@@ -33,9 +33,9 @@ fn memory() -> Mem {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
 fn memory() -> Mem {
-    // Linux fallback: RSS only, no private-byte or peak numbers.
+    // Linux: RSS from /proc; no private-byte or peak numbers.
     let rss = std::fs::read_to_string("/proc/self/statm")
         .ok()
         .and_then(|s| s.split_whitespace().nth(1)?.parse::<u64>().ok())
@@ -46,6 +46,11 @@ fn memory() -> Mem {
         peak_working_set: rss,
         ..Default::default()
     }
+}
+
+#[cfg(all(not(windows), not(target_os = "linux")))]
+fn memory() -> Mem {
+    Mem::default()
 }
 
 fn usage() -> ! {
