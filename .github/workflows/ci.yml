@@ -3,6 +3,7 @@
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 jobs:
   check:
@@ -18,3 +19,11 @@ jobs:
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
       - run: cargo build --release -p mote-bench
+      - name: Upload bench binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: mote-bench-${{ matrix.os }}
+          path: |
+            target/release/mote-bench
+            target/release/mote-bench.exe
+          if-no-files-found: error
