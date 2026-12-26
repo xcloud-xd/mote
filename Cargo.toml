@@ -22,6 +22,7 @@ reqwest = { version = "0.13", default-features = false, features = ["rustls", "c
 tokio = { version = "1.42", features = ["macros", "rt-multi-thread", "time"] }
 url = "2.5"
 winit = "0.30"
+softbuffer = "0.4"
 
 [profile.release]
 lto = "thin"

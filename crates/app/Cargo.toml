@@ -7,5 +7,7 @@ rust-version.workspace = true
 
 [dependencies]
 mote-engine = { path = "../engine" }
+softbuffer = { workspace = true }
+tokio = { workspace = true }
 url = { workspace = true }
 winit = { workspace = true }
