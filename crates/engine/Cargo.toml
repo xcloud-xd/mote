@@ -1,0 +1,21 @@
+[package]
+name = "mote-engine"
+description = "Thin pinned wrapper around Blitz: fetch, layout, paint, hit-test."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+anyrender.workspace = true
+anyrender_vello_cpu.workspace = true
+blitz-dom.workspace = true
+blitz-html.workspace = true
+blitz-net.workspace = true
+blitz-paint.workspace = true
+blitz-traits.workspace = true
+peniko.workspace = true
+png.workspace = true
+reqwest.workspace = true
+tokio = { workspace = true, features = ["time"] }
+url.workspace = true

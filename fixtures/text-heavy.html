@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mote fixture: text-heavy</title>
+<style>
+  body { font-family: serif; margin: 0 auto; max-width: 72ch; padding: 24px; color: #222; background: #fffdf8; }
+  article p { line-height: 1.55; margin: 0 0 1em; }
+  article h2 { margin: 1.6em 0 0.5em; }
+  blockquote { border-left: 4px solid #c9a227; margin: 1em 0; padding: 0.2em 1em; color: #555; }
+  code { background: #f0ede4; padding: 0 3px; }
+  a { color: #8a1c1c; }
+</style>
+</head>
+<body>
+<article>
+<h1>Notes on a quiet engine</h1>
+<p>A browser with no script engine is a strange thing to build in the current decade. Almost every page on the public web assumes that some program will arrive alongside the markup and rearrange the furniture while the reader is still walking in. Removing that assumption makes the problem smaller in some directions and sharper in others: everything about layout, text shaping, colour, and scrolling now has to stand on its own, without a script to patch over a mistake.</p>
+<p>This fixture exists to give the renderer a long, dense document to lay out. It has headings, paragraphs with inline <code>code</code>, links like <a href="https://example.com/">this one</a>, and block quotes. Nothing here is fetched from the network, so any timing measured on it is the cost of parse, style, layout, and paint alone.</p>
+<h2>On small budgets</h2>
+<p>The budget is the feature. A desktop application that starts in a quarter of a second and holds a handful of tabs in well under two hundred megabytes is not a smaller browser with fewer checkboxes; it is a different contract with the person using it. The contract says the machine stays yours. It says a page cannot spin a core to keep an animation alive. It says memory is counted before anything is celebrated.</p>
+<blockquote>Every feature has a memory cost. The cost is paid on the reader's machine, not the author's.</blockquote>
+<p>Layout is where the honesty shows up. A block of text must be broken into lines, shaped by font rules, and placed without a single reflow loop triggered by a timer. Style resolution must turn a handful of selectors into computed values without building an interpreter for a general-purpose language. Paint must produce pixels that a person can read, not a museum piece of the cascade.</p>
+<h2>What the engine is not</h2>
+<p>It is not a JavaScript engine with a renderer attached. It is not a compatibility layer that reports one identity while carrying another codebase inside. It is not a platform for extensions, or an advertising surface, or a telemetry client. It does one thing: fetch documents, style them, lay them out, paint them, and respond to the pointer and keyboard quickly.</p>
+<p>That narrower promise is testable. Startup time is a number. Working set is a number. Binary size is a number. A page that renders in this engine renders because it is HTML and CSS, not because a script noticed the browser and filled in the blanks.</p>
+<h2>On reading</h2>
+<p>Reading is the common case. Most visits to most pages are people looking for words: documentation, articles, reference tables, forums, changelogs. Those pages are overwhelmingly static even when the site around them is not. A browser that serves that majority well, honestly, and cheaply is not a toy. It is a tool with a sharp edge.</p>
+<p>The rest of the fixture repeats the pattern so the page is tall enough to scroll. <em>Emphasis</em> and <strong>strong weight</strong> appear inline. Lists break the rhythm:</p>
+<ul>
+  <li>Fetch the document.</li>
+  <li>Resolve styles and layout.</li>
+  <li>Paint to pixels.</li>
+  <li>Measure what it cost.</li>
+</ul>
+<p>Then prose resumes, because pages are mostly prose. A renderer can be fooled by a small demo into looking finished. A long document with mixed inline styles, nested lists, and quoted blocks exposes the places where line breaking, margin collapsing, and font fallback actually matter.</p>
+<h2>Measurement</h2>
+<p>Timings are only useful when they are reported together. A fast paint that hides a slow fetch is not a fast browser. A tiny binary that maps a large working set at startup is not a tiny browser. The probe prints each stage and the memory counters side by side, so a regression has somewhere to show up.</p>
+<blockquote>If a claim cannot be reproduced by a command in the repository, it is marketing.</blockquote>
+<p>The final paragraphs only exist to make the page longer than the viewport. Scrolling in the real application will eventually reuse tiles instead of holding every painted pixel in memory. For now the headless probe can render the whole height and report exactly how much memory that costs, which is a useful upper bound while the interactive view is still being designed.</p>
+<p>Short sentences help. So do medium ones, the kind that carry a subordinate clause and then stop. The point of this page is not its argument. It is the volume and variety of its CSS boxes.</p>
+<h2>Closing</h2>
+<p>End of fixture. Everything below is whitespace by design.</p>
+</article>
+</body>
+</html>
